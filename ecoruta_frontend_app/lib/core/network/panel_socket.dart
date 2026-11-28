@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../config/app_config.dart';
+import '../tiempo/hora_lima.dart';
 
 /// Evento que el backend emite por `/ws/panel` cuando llega una lectura.
 class EventoPanel {
@@ -33,7 +34,7 @@ class EventoPanel {
     estado: j['estado'] as String? ?? 'normal',
     volteado: j['tilt_alert'] as bool? ?? false,
     timestamp:
-        DateTime.tryParse(j['timestamp'] as String? ?? '') ?? DateTime.now(),
+        HoraLima.parse(j['timestamp']) ?? DateTime.now(),
   );
 }
 

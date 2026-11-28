@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/mostrar_demo.dart';
 import '../../../core/theme/app_theme.dart';
 import 'pantalla_contenedores.dart';
+import 'pantalla_resultados.dart';
 import 'pantalla_usuarios_flota.dart';
 import 'navegacion_controller.dart';
 
@@ -31,6 +32,7 @@ class PantallaMas extends ConsumerWidget {
           titulo: _etiqueta(opcion),
           onBack: ref.read(navegacionMunicipalidadProvider.notifier).volverAMas,
         ),
+        OpcionMasMunicipalidad.resultados => const PantallaResultados(),
       };
       return Center(
         child: ConstrainedBox(
@@ -145,10 +147,12 @@ String _etiqueta(OpcionMasMunicipalidad opcion) => switch (opcion) {
   OpcionMasMunicipalidad.contenedores => 'Contenedores',
   OpcionMasMunicipalidad.usuariosYFlota => 'Usuarios y flota',
   OpcionMasMunicipalidad.informes => 'Informes',
+  OpcionMasMunicipalidad.resultados => 'Resultados del contenedor real',
 };
 
 IconData _icono(OpcionMasMunicipalidad opcion) => switch (opcion) {
   OpcionMasMunicipalidad.contenedores => Icons.delete_outline_rounded,
   OpcionMasMunicipalidad.usuariosYFlota => Icons.groups_outlined,
   OpcionMasMunicipalidad.informes => Icons.assessment_outlined,
+  OpcionMasMunicipalidad.resultados => Icons.sensors_rounded,
 };

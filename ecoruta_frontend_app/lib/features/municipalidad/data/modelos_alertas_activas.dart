@@ -5,6 +5,8 @@
 /// demo de los contenedores simulados.
 library;
 
+import '../../../core/tiempo/hora_lima.dart';
+
 /// Una alerta activa. Los campos que el backend no envíe quedan en null y
 /// la pantalla los muestra como "por confirmar"; nunca se suponen.
 class AlertaActiva {
@@ -35,7 +37,7 @@ class AlertaActiva {
   final double? lat;
   final double? lon;
 
-  /// En hora local.
+  /// Instante; se muestra en hora de Lima.
   final DateTime? creadaEn;
 
   factory AlertaActiva.fromJson(Map<String, dynamic> j) => AlertaActiva(
@@ -61,12 +63,10 @@ class AlertaActiva {
 
   String get direccionTexto => direccion.isEmpty ? 'por confirmar' : direccion;
 
-  /// `14:05` en hora local, o "por confirmar".
+  /// `14:05` en hora de Lima, o "por confirmar".
   String get horaTexto {
     final fecha = creadaEn;
-    if (fecha == null) return 'por confirmar';
-    String dos(int n) => n.toString().padLeft(2, '0');
-    return '${dos(fecha.hour)}:${dos(fecha.minute)}';
+    return fecha == null ? 'por confirmar' : HoraLima.hora(fecha);
   }
 }
 
@@ -76,5 +76,4 @@ List<AlertaActiva> alertasActivasDesdeJson(Object? datos) => [
     if (item is Map<String, dynamic>) AlertaActiva.fromJson(item),
 ];
 
-DateTime? _fechaONula(Object? valor) =>
-    valor is String ? DateTime.tryParse(valor)?.toLocal() : null;
+DateTime? _fechaONula(Object? valor) => HoraLima.parse(valor);

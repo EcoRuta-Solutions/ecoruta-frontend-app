@@ -12,6 +12,7 @@ import '../data/modelos_lectura_nodo.dart';
 import '../data/modelos_panel.dart';
 import '../data/repositorios_mock.dart';
 import 'panel_controller.dart';
+import '../../../core/tiempo/hora_lima.dart';
 
 const _latenciaAccion = Duration(milliseconds: 400);
 
@@ -233,7 +234,7 @@ class InformesController extends AsyncNotifier<DatosInforme> {
 
   @override
   Future<DatosInforme> build() {
-    _fin = DateTime.now();
+    _fin = HoraLima.hoy();
     _inicio = DateTime(_fin.year, _fin.month, _fin.day)
         .subtract(const Duration(days: 6));
     return ref.watch(repositorioInformesProvider).cargar(_inicio, _fin);

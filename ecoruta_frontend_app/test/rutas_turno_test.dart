@@ -1,3 +1,4 @@
+import 'package:ecoruta_frontend_app/core/tiempo/hora_lima.dart';
 import 'package:dio/dio.dart';
 import 'package:ecoruta_frontend_app/core/theme/app_theme.dart';
 import 'package:ecoruta_frontend_app/features/conductor/data/modelos_conductor.dart';
@@ -192,7 +193,7 @@ void main() {
       expect(primera.camionId, 7);
       expect(primera.placa, 'T1A-111');
       expect(primera.conductorId, 12);
-      expect(primera.horaInicio, DateTime(2026, 11, 17, 13));
+      expect(primera.horaInicio, HoraLima.instante(2026, 11, 17, 13));
       expect(primera.excedeTurno, isFalse);
       expect(primera.distanciaKm, 10.2);
       expect(primera.tiempoEstimadoMin, 70);

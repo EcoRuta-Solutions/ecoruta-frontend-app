@@ -4,6 +4,7 @@ import 'package:pdf/widgets.dart' as pw;
 
 import 'modelos_informe.dart';
 import 'modelos_panel.dart';
+import '../../../core/tiempo/hora_lima.dart';
 
 final _fechaExportacion = DateFormat('dd/MM/yyyy', 'es');
 
@@ -35,7 +36,7 @@ String generarCsvInforme(DatosInforme informe, List<NodoEstado> nodos) {
         nodo.llenado == null ? '' : '${_numero(nodo.llenado!)}%',
         nodo.ultimaLectura == null
             ? ''
-            : _fechaExportacion.format(nodo.ultimaLectura!),
+            : HoraLima.fecha(nodo.ultimaLectura!),
       ],
   ];
   return '\uFEFF${filas.map((fila) => fila.map(_celdaCsv).join(';')).join('\r\n')}';

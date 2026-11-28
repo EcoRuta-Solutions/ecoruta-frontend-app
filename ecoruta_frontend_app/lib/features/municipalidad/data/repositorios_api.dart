@@ -6,6 +6,7 @@ import 'modelos_lectura_nodo.dart';
 import 'modelos_panel.dart';
 import 'panel_mock.dart';
 import 'repositorios_mock.dart';
+import '../../../core/tiempo/hora_lima.dart';
 
 /// Contenedores contra el backend real (GET /panel/estado, lecturas y
 /// predicción). Crear/editar nodos todavía no se hace desde el panel, así que
@@ -57,9 +58,9 @@ class RepositorioContenedoresApi implements RepositorioContenedores {
     final lecturas = [
       for (final item in (respuesta.data as List))
         LecturaLlenado(
-          fecha: DateTime.parse(
-            (item as Map<String, dynamic>)['timestamp'] as String,
-          ).toLocal(),
+          fecha: HoraLima.parseRequerido(
+            (item as Map<String, dynamic>)['timestamp'],
+          ),
           porcentaje: (item['fill_pct'] as num).toDouble(),
         ),
     ];
@@ -98,7 +99,7 @@ class RepositorioContenedoresApi implements RepositorioContenedores {
     final fecha = datos['fecha_estimada_critico'];
     if (fecha == null) return null;
     return PrediccionLlenado(
-      horaEstimadaDesborde: DateTime.parse(fecha as String).toLocal(),
+      horaEstimadaDesborde: HoraLima.parseRequerido(fecha),
       confianza: (datos['confianza'] as num?)?.toDouble() ?? 0,
     );
   }
@@ -289,8 +290,8 @@ class RepositorioInformesApi implements RepositorioInformes {
       );
       final datos = respuesta.data as Map<String, dynamic>;
       return DatosInforme(
-        inicio: DateTime.parse(datos['inicio'] as String),
-        fin: DateTime.parse(datos['fin'] as String),
+        inicio: HoraLima.parseFecha(datos['inicio'])!,
+        fin: HoraLima.parseFecha(datos['fin'])!,
         kpis: [
           for (final kpi in (datos['kpis'] as List))
             _kpiDesdeJson(kpi as Map<String, dynamic>),
@@ -367,7 +368,7 @@ KpiInforme _kpiDesdeJson(Map<String, dynamic> j) => KpiInforme(
 List<PuntoSerieInforme> _serieDesdeJson(List items) => [
   for (final item in items)
     PuntoSerieInforme(
-      fecha: DateTime.parse((item as Map<String, dynamic>)['fecha'] as String),
+      fecha: HoraLima.parseFecha((item as Map<String, dynamic>)['fecha'])!,
       valor: (item['valor'] as num).toDouble(),
     ),
 ];

@@ -1,3 +1,5 @@
+import 'package:ecoruta_frontend_app/core/tiempo/hora_lima.dart';
+import 'package:ecoruta_frontend_app/features/conductor/data/modelos_comparacion.dart';
 import 'package:dio/dio.dart';
 import 'package:ecoruta_frontend_app/features/conductor/data/generar_mi_ruta.dart';
 import 'package:ecoruta_frontend_app/core/config/app_config.dart';
@@ -149,8 +151,8 @@ void main() {
 
     test('rutaDeHoy solo toma rutas de ese día', () {
       final rutas = [RutaConductor.fromJson(_rutaJson(fecha: '2026-11-16'))];
-      expect(rutaDeHoy(rutas, DateTime(2026, 11, 17, 8)), isNull);
-      expect(rutaDeHoy(rutas, DateTime(2026, 11, 16, 8))?.id, 77);
+      expect(rutaDeHoy(rutas, HoraLima.instante(2026, 11, 17, 8)), isNull);
+      expect(rutaDeHoy(rutas, HoraLima.instante(2026, 11, 16, 8))?.id, 77);
     });
   });
 
@@ -298,7 +300,7 @@ void main() {
   });
 
   group('Mi ruta', () {
-    final hoy = DateTime(2026, 11, 17, 8);
+    final hoy = HoraLima.instante(2026, 11, 17, 8);
 
     for (final (caso, rutas) in [
       ('sin rutas', <RutaConductor>[]),
@@ -380,7 +382,11 @@ void main() {
       expect(find.text('Marcar recolectada'), findsNWidgets(4));
       await tester.tap(find.text('Marcar recolectada').first);
       await tester.pumpAndSettle();
-      expect(find.text('Recolectada'), findsOneWidget);
+      // El mock guarda la hora de recolección, como recolectado_en.
+      expect(
+        find.textContaining(RegExp(r'^Recolectada a las \d\d:\d\d$')),
+        findsOneWidget,
+      );
       expect(find.text('1/4 paradas recolectadas'), findsOneWidget);
       expect((await repositorio.detalle(101)).paradas.first.recolectado, isTrue);
 
@@ -462,6 +468,10 @@ Future<void> _mostrarPantalla(
 class _RepositorioFallaPrimeraCarga implements RepositorioConductor {
   @override
   Future<ResultadoGenerarMiRuta> generarMiRuta() =>
+      throw UnimplementedError();
+
+  @override
+  Future<ComparacionRutas> comparacionMiRuta() =>
       throw UnimplementedError();
 
   final RepositorioConductorMock _repositorio = RepositorioConductorMock();
@@ -567,6 +577,10 @@ Map<String, dynamic> _rutaJson({required String fecha}) => {
 class _RepositorioFijo implements RepositorioConductor {
   @override
   Future<ResultadoGenerarMiRuta> generarMiRuta() =>
+      throw UnimplementedError();
+
+  @override
+  Future<ComparacionRutas> comparacionMiRuta() =>
       throw UnimplementedError();
 
   _RepositorioFijo(this.rutas);

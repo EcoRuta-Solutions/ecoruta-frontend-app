@@ -1,4 +1,5 @@
 import '../../municipalidad/data/modelos_reportes_campo.dart';
+import '../../../core/tiempo/hora_lima.dart';
 
 /// Modelos de `RutaOut` / `ParadaOut` del backend (GET /rutas/mias,
 /// /rutas/hoy y /rutas/{id}). Los usa el conductor y también la
@@ -146,6 +147,10 @@ class ParadaConductor {
   final int? nodoId;
   final NodoConductor? nodo;
 
+  /// Cuándo se marcó como recolectada (instante). Campo opcional: las
+  /// paradas antiguas o pendientes lo traen en null.
+  final DateTime? recolectadoEn;
+
   const ParadaConductor({
     required this.id,
     required this.rutaId,
@@ -155,6 +160,7 @@ class ParadaConductor {
     this.puntoCritico,
     this.nodoId,
     this.nodo,
+    this.recolectadoEn,
   });
 
   /// Código del punto (o del contenedor en rutas antiguas).
@@ -188,19 +194,26 @@ class ParadaConductor {
           : null,
       nodoId: (j['nodo_id'] as num?)?.toInt(),
       nodo: nodo is Map<String, dynamic> ? NodoConductor.fromJson(nodo) : null,
+      recolectadoEn: HoraLima.parse(j['recolectado_en']),
     );
   }
 
-  ParadaConductor copiar({bool? recolectado}) => ParadaConductor(
-    id: id,
-    rutaId: rutaId,
-    orden: orden,
-    recolectado: recolectado ?? this.recolectado,
-    puntoCriticoId: puntoCriticoId,
-    puntoCritico: puntoCritico,
-    nodoId: nodoId,
-    nodo: nodo,
-  );
+  /// Al desmarcar se borra [recolectadoEn]; al marcar se usa [recolectadoEn]
+  /// (o se conserva el actual).
+  ParadaConductor copiar({bool? recolectado, DateTime? recolectadoEn}) {
+    final hecho = recolectado ?? this.recolectado;
+    return ParadaConductor(
+      id: id,
+      rutaId: rutaId,
+      orden: orden,
+      recolectado: hecho,
+      puntoCriticoId: puntoCriticoId,
+      puntoCritico: puntoCritico,
+      nodoId: nodoId,
+      nodo: nodo,
+      recolectadoEn: hecho ? (recolectadoEn ?? this.recolectadoEn) : null,
+    );
+  }
 }
 
 /// Ruta (`RutaOut`).
@@ -248,9 +261,10 @@ class RutaConductor {
   /// Turno de la ruta; en rutas antiguas, el del camión.
   String get turnoTexto => etiquetaTurno(turno ?? camion?.turno);
 
-  /// La ruta abarca [dia] (se comparan solo las fechas).
-  bool esDelDia(DateTime dia) {
-    final d = DateTime(dia.year, dia.month, dia.day);
+  /// La ruta abarca el día de Lima de [instante] (se comparan solo las
+  /// fechas; [instante] puede venir en cualquier zona).
+  bool esDelDia(DateTime instante) {
+    final d = HoraLima.dia(instante);
     final inicio = DateTime(
       fechaInicio.year,
       fechaInicio.month,
@@ -269,10 +283,10 @@ class RutaConductor {
 
     return RutaConductor(
       id: (j['id'] as num).toInt(),
-      fechaInicio: DateTime.parse(j['fecha_inicio'] as String),
-      fechaFin: DateTime.parse(j['fecha_fin'] as String),
-      horaInicio: DateTime.parse(j['hora_inicio'] as String).toLocal(),
-      horaFin: DateTime.parse(j['hora_fin'] as String).toLocal(),
+      fechaInicio: HoraLima.parseFecha(j['fecha_inicio'])!,
+      fechaFin: HoraLima.parseFecha(j['fecha_fin'])!,
+      horaInicio: HoraLima.parseRequerido(j['hora_inicio']),
+      horaFin: HoraLima.parseRequerido(j['hora_fin']),
       camionId: (j['camion_id'] as num).toInt(),
       conductorId: (j['conductor_id'] as num?)?.toInt(),
       estado: estadoRutaDesde(j['estado'] as String?),

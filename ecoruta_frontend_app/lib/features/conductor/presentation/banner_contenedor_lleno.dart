@@ -1,34 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../municipalidad/data/modelos_alertas_activas.dart';
 import '../../municipalidad/data/modelos_reportes_campo.dart';
 import '../../municipalidad/presentation/alertas_activas_providers.dart';
 import '../../municipalidad/presentation/widgets/visual_llenado.dart';
-import '../data/generar_mi_ruta.dart';
-import '../data/repositorio_conductor.dart';
 import 'accesibilidad_conductor.dart';
-import 'mis_rutas_controller.dart';
-import 'navegacion_conductor_controller.dart';
+
+/// Ruta de la pantalla de comparación (vista previa de la ruta optimizada).
+const rutaComparacionConductor = '/conductor/comparacion';
 
 /// Aviso "Contenedor lleno" del inicio del conductor. Solo aparece cuando
-/// hay alertas activas; el botón "Generar mi ruta" pide al backend una ruta
-/// con los contenedores llenos y abre "Mi ruta".
-class BannerContenedorLleno extends ConsumerStatefulWidget {
+/// hay alertas activas; "Ver ruta optimizada" abre la comparación entre la
+/// ruta fija de referencia y la optimizada, desde donde se guarda la ruta.
+class BannerContenedorLleno extends ConsumerWidget {
   const BannerContenedorLleno({super.key});
 
   @override
-  ConsumerState<BannerContenedorLleno> createState() =>
-      _BannerContenedorLlenoState();
-}
-
-class _BannerContenedorLlenoState extends ConsumerState<BannerContenedorLleno> {
-  bool _generando = false;
-  ErrorGenerarMiRuta? _error;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final alertas = ref.watch(alertasActivasProvider).asData?.value;
     if (alertas == null || alertas.isEmpty) return const SizedBox.shrink();
 
@@ -93,89 +84,21 @@ class _BannerContenedorLlenoState extends ConsumerState<BannerContenedorLleno> {
                 ),
                 const SizedBox(height: 12),
                 semanticaBotonConductor(
-                  etiqueta: _generando
-                      ? 'Generando tu ruta'
-                      : 'Generar mi ruta con los contenedores llenos',
+                  etiqueta:
+                      'Ver ruta optimizada con los contenedores llenos',
                   child: FilledButton.icon(
                     style: estiloBotonConductor,
-                    onPressed: _generando ? null : _generar,
-                    icon: _generando
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.alt_route_rounded),
-                    label: Text(
-                      _generando ? 'Generando ruta…' : 'Generar mi ruta',
-                    ),
+                    onPressed: () => context.push(rutaComparacionConductor),
+                    icon: const Icon(Icons.alt_route_rounded),
+                    label: const Text('Ver ruta optimizada'),
                   ),
                 ),
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    _error!.mensaje,
-                    style: textos.bodyMedium?.copyWith(
-                      color: EcoColors.critico,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  if (_error!.detalle != null)
-                    Text(
-                      'Detalle del servidor: ${_error!.detalle}',
-                      style: textos.bodySmall?.copyWith(
-                        color: EcoColors.textoSecundario,
-                      ),
-                    ),
-                ],
               ],
             ),
           ),
         ),
       ),
     );
-  }
-
-  Future<void> _generar() async {
-    setState(() {
-      _generando = true;
-      _error = null;
-    });
-    try {
-      final resultado = await ref
-          .read(repositorioConductorProvider)
-          .generarMiRuta();
-      // Sin caché: "Mi ruta" vuelve a pedir las rutas y muestra la nueva.
-      ref.invalidate(misRutasControllerProvider);
-      final rutaId = resultado.rutaId;
-      if (rutaId != null) ref.invalidate(detalleRutaProvider(rutaId));
-      ref
-          .read(navegacionConductorProvider.notifier)
-          .seleccionar(DestinoConductor.miRuta);
-      if (!mounted) return;
-      ScaffoldMessenger.maybeOf(context)
-        ?..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              resultado.nroPuntos == 1
-                  ? 'Ruta generada con 1 punto.'
-                  : 'Ruta generada con ${resultado.nroPuntos} puntos.',
-            ),
-          ),
-        );
-    } on ErrorGenerarMiRuta catch (error) {
-      if (mounted) setState(() => _error = error);
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () => _error = const ErrorGenerarMiRuta(
-            'No se pudo generar tu ruta. Inténtalo de nuevo.',
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _generando = false);
-    }
   }
 }
 

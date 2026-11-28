@@ -8,6 +8,7 @@ import '../data/modelos_conductor.dart';
 import 'accesibilidad_conductor.dart';
 import 'mis_rutas_controller.dart';
 import 'navegacion_externa.dart';
+import '../../../core/tiempo/hora_lima.dart';
 
 /// Parada de la ruta del conductor: orden, código, dirección, referencia y
 /// llenado del punto, con las acciones "Recolectada", "Cómo llegar" y
@@ -120,7 +121,12 @@ class TarjetaParadaConductor extends ConsumerWidget {
                           if (punto?.priorizacionObligatoria ?? false)
                             const _Etiqueta(texto: 'Prioritario'),
                           if (parada.recolectado)
-                            const _Etiqueta(texto: 'Recolectada'),
+                            _Etiqueta(
+                              texto: parada.recolectadoEn == null
+                                  ? 'Recolectada'
+                                  : 'Recolectada a las '
+                                        '${horaRecoleccion(parada.recolectadoEn!)}',
+                            ),
                         ],
                       ),
                     ],
@@ -202,6 +208,9 @@ class _Etiqueta extends StatelessWidget {
     ),
   );
 }
+
+/// `08:42` en hora de Lima.
+String horaRecoleccion(DateTime fecha) => HoraLima.hora(fecha);
 
 void _mostrarMensaje(BuildContext context, String mensaje) {
   ScaffoldMessenger.of(context)

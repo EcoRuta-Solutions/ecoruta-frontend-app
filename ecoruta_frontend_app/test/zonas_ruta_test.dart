@@ -1,3 +1,4 @@
+import 'package:ecoruta_frontend_app/core/tiempo/hora_lima.dart';
 import 'package:ecoruta_frontend_app/core/theme/app_theme.dart';
 import 'package:ecoruta_frontend_app/features/municipalidad/data/modelos_zonas_ruta.dart';
 import 'package:ecoruta_frontend_app/features/municipalidad/data/repositorio_zonas_ruta.dart';
@@ -105,7 +106,7 @@ Future<_RepositorioFalso> _abrir(
     zonas ?? [_manana, _tarde, _noche],
     fallosPendientes: fallos,
   );
-  final hora = ahora ?? DateTime(2026, 11, 17, 8);
+  final hora = ahora ?? HoraLima.instante(2026, 11, 17, 8);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -160,7 +161,7 @@ void main() {
       expect(_noche.ventanaRecojo, '21:00 – 05:00');
       expect(_noche.ventanaCruzaMedianoche, isTrue);
       bool a(int hora, [int minuto = 0]) =>
-          _noche.recogiendoA(DateTime(2026, 11, 17, hora, minuto));
+          _noche.recogiendoA(HoraLima.instante(2026, 11, 17, hora, minuto));
       expect(a(21), isTrue, reason: 'el inicio es inclusivo');
       expect(a(23, 30), isTrue);
       expect(a(0), isTrue);
@@ -172,9 +173,9 @@ void main() {
 
     test('ventana normal: no se activa fuera del horario', () {
       expect(_manana.ventanaCruzaMedianoche, isFalse);
-      expect(_manana.recogiendoA(DateTime(2026, 1, 1, 5)), isTrue);
-      expect(_manana.recogiendoA(DateTime(2026, 1, 1, 9)), isFalse);
-      expect(_manana.recogiendoA(DateTime(2026, 1, 1, 22)), isFalse);
+      expect(_manana.recogiendoA(HoraLima.instante(2026, 1, 1, 5)), isTrue);
+      expect(_manana.recogiendoA(HoraLima.instante(2026, 1, 1, 9)), isFalse);
+      expect(_manana.recogiendoA(HoraLima.instante(2026, 1, 1, 22)), isFalse);
     });
 
     test('fin antes del inicio cuenta como nocturna aunque el indicador '
@@ -183,11 +184,11 @@ void main() {
         _json(recojoInicio: '22:00:00', recojoFin: '02:00:00'),
       );
       expect(zona.ventanaCruzaMedianoche, isTrue);
-      expect(zona.recogiendoA(DateTime(2026, 1, 1, 1)), isTrue);
+      expect(zona.recogiendoA(HoraLima.instante(2026, 1, 1, 1)), isTrue);
     });
 
     test('turno de la hora actual con los horarios de SEGAT', () {
-      TurnoZona t(int hora) => TurnoZona.deHora(DateTime(2026, 1, 1, hora));
+      TurnoZona t(int hora) => TurnoZona.deHora(HoraLima.instante(2026, 1, 1, hora));
       expect(t(4), TurnoZona.noche);
       expect(t(5), TurnoZona.manana);
       expect(t(12), TurnoZona.manana);
@@ -224,8 +225,8 @@ void main() {
             recojoInicio: '23:00:00', recojoFin: '03:00:00',
             cruzaMedianoche: true)),
       ]).single;
-      expect(ruta.recogiendoA(DateTime(2026, 11, 18, 1)), isTrue);
-      expect(ruta.recogiendoA(DateTime(2026, 11, 18, 12)), isFalse);
+      expect(ruta.recogiendoA(HoraLima.instante(2026, 11, 18, 1)), isTrue);
+      expect(ruta.recogiendoA(HoraLima.instante(2026, 11, 18, 12)), isFalse);
     });
   });
 
@@ -317,7 +318,7 @@ void main() {
       tester,
     ) async {
       // A las 23:30 abre en la pestaña Noche.
-      await _abrir(tester, ahora: DateTime(2026, 11, 17, 23, 30));
+      await _abrir(tester, ahora: HoraLima.instante(2026, 11, 17, 23, 30));
 
       expect(find.text('N-1'), findsOneWidget);
       expect(find.text('21:00 – 05:00'), findsOneWidget);
@@ -328,7 +329,7 @@ void main() {
     testWidgets('zona activa de madrugada (03:00) en un turno nocturno', (
       tester,
     ) async {
-      await _abrir(tester, ahora: DateTime(2026, 11, 18, 3));
+      await _abrir(tester, ahora: HoraLima.instante(2026, 11, 18, 3));
 
       expect(find.text('N-1'), findsOneWidget);
       expect(find.text('Recojo en curso'), findsOneWidget);
@@ -337,7 +338,7 @@ void main() {
     testWidgets('fuera de la ventana no se resalta ninguna zona', (
       tester,
     ) async {
-      await _abrir(tester, ahora: DateTime(2026, 11, 17, 11));
+      await _abrir(tester, ahora: HoraLima.instante(2026, 11, 17, 11));
 
       expect(find.text('M-1'), findsOneWidget);
       expect(find.text('Recojo en curso'), findsNothing);
@@ -355,7 +356,7 @@ void main() {
     testWidgets('"Por verificar" solo si revisar=true, con su explicación', (
       tester,
     ) async {
-      await _abrir(tester, ahora: DateTime(2026, 11, 17, 14));
+      await _abrir(tester, ahora: HoraLima.instante(2026, 11, 17, 14));
 
       expect(find.text('T-1'), findsOneWidget);
       expect(find.text('Por verificar'), findsOneWidget);

@@ -6,8 +6,11 @@ import '../../../core/network/api_client.dart';
 import '../../municipalidad/data/modelos_reportes_campo.dart';
 import '../../municipalidad/data/repositorio_puntos_criticos.dart';
 import '../../municipalidad/data/repositorio_reportes_campo.dart';
+import 'comparacion_ejemplo.dart';
 import 'generar_mi_ruta.dart';
+import 'modelos_comparacion.dart';
 import 'modelos_conductor.dart';
+import '../../../core/tiempo/hora_lima.dart';
 
 final repositorioConductorProvider = Provider<RepositorioConductor>(
   (ref) => AppConfig.usarDatosDeEjemplo
@@ -32,6 +35,11 @@ abstract interface class RepositorioConductor {
   /// POST /rutas/generar-mia. Lanza [ErrorGenerarMiRuta] (409: ya tiene
   /// una ruta en proceso hoy o no tiene camión; 422: no hay puntos llenos).
   Future<ResultadoGenerarMiRuta> generarMiRuta();
+
+  /// GET /rutas/comparacion-mia: vista previa (no guarda nada) de la ruta
+  /// base de referencia frente a la optimizada. Lanza [ErrorGenerarMiRuta]
+  /// con los mismos 409/422 que [generarMiRuta].
+  Future<ComparacionRutas> comparacionMiRuta();
 }
 
 class RepositorioConductorApi implements RepositorioConductor {
@@ -89,16 +97,32 @@ class RepositorioConductorApi implements RepositorioConductor {
       throw errorGenerarMiRutaDesde(error);
     }
   }
+
+  @override
+  Future<ComparacionRutas> comparacionMiRuta() async {
+    try {
+      final respuesta = await _dio.get('/rutas/comparacion-mia');
+      return ComparacionRutas.fromJson(respuesta.data as Map<String, dynamic>);
+    } on DioException catch (error) {
+      throw errorGenerarMiRutaDesde(error);
+    }
+  }
 }
 
 /// Repositorio en memoria para probar los flujos del conductor sin backend
 /// (USE_MOCK=true). Usa los puntos críticos "EJEMPLO-0X" del mock de puntos
 /// y la pantalla muestra el aviso "Datos de ejemplo".
+///
+/// La comparación de rutas usa datos fijos ([escenarioComparacion]); por
+/// defecto, la de los puntos llenos de los reportes de ejemplo.
 class RepositorioConductorMock implements RepositorioConductor {
-  RepositorioConductorMock({DateTime? hoy})
-    : _rutas = crearRutasEjemplo(hoy ?? DateTime.now());
+  RepositorioConductorMock({
+    DateTime? hoy,
+    this.escenarioComparacion = EscenarioComparacionEjemplo.sinAhorro,
+  }) : _rutas = crearRutasEjemplo(hoy ?? HoraLima.hoy());
 
   final List<RutaConductor> _rutas;
+  final EscenarioComparacionEjemplo escenarioComparacion;
 
   @override
   Future<List<RutaConductor>> misRutas() async =>
@@ -129,35 +153,55 @@ class RepositorioConductorMock implements RepositorioConductor {
       throw StateError('No existe la parada solicitada.');
     }
 
-    final actualizada = ruta.paradas[indice].copiar(recolectado: recolectado);
+    final actualizada = ruta.paradas[indice].copiar(
+      recolectado: recolectado,
+      recolectadoEn: DateTime.now(),
+    );
     final paradas = [...ruta.paradas]..[indice] = actualizada;
     _reemplazarRuta(ruta.copiar(paradas: paradas));
     return actualizada;
   }
 
   /// Como el backend: 409 si hoy ya hay una ruta en proceso, 422 si no hay
-  /// puntos llenos (según los reportes de ejemplo). Reemplaza las rutas
-  /// pendientes de hoy por una nueva con los puntos llenos.
-  @override
-  Future<ResultadoGenerarMiRuta> generarMiRuta() async {
+  /// puntos llenos (según los reportes de ejemplo).
+  void _verificarQueSePuedeArmar() {
     final ahora = DateTime.now();
-    final deHoy = _rutas.where((ruta) => ruta.esDelDia(ahora)).toList();
-    if (deHoy.any((ruta) => ruta.estado == EstadoRutaConductor.enProceso)) {
+    if (_rutas.any(
+      (ruta) =>
+          ruta.esDelDia(ahora) && ruta.estado == EstadoRutaConductor.enProceso,
+    )) {
       throw const ErrorGenerarMiRuta(mensajeYaTieneRuta, codigo: 409);
     }
-    final llenos = [
-      for (final punto in RepositorioPuntosCriticosMock.todos)
-        if (const {
-          NivelLlenado.lleno,
-          NivelLlenado.desbordado,
-        }.contains(ReportesCampoEjemplo.ultimoDe(punto.codigo).estadoLlenado))
-          punto.codigo,
-    ];
-    if (llenos.isEmpty) {
+    final hayLlenos = RepositorioPuntosCriticosMock.todos.any(
+      (punto) => const {
+        NivelLlenado.lleno,
+        NivelLlenado.desbordado,
+      }.contains(ReportesCampoEjemplo.ultimoDe(punto.codigo).estadoLlenado),
+    );
+    if (!hayLlenos) {
       throw const ErrorGenerarMiRuta(mensajeSinPuntosLlenos, codigo: 422);
     }
-    final pendientes = deHoy
-        .where((ruta) => ruta.estado == EstadoRutaConductor.pendiente)
+  }
+
+  @override
+  Future<ComparacionRutas> comparacionMiRuta() async {
+    _verificarQueSePuedeArmar();
+    return comparacionEjemplo(escenarioComparacion, ahora: DateTime.now());
+  }
+
+  /// Reemplaza las rutas pendientes de hoy por una nueva con el orden de la
+  /// ruta optimizada de ejemplo y devuelve esa comparación.
+  @override
+  Future<ResultadoGenerarMiRuta> generarMiRuta() async {
+    _verificarQueSePuedeArmar();
+    final comparacion = comparacionEjemplo(escenarioComparacion);
+    final ahora = DateTime.now();
+    final pendientes = _rutas
+        .where(
+          (ruta) =>
+              ruta.esDelDia(ahora) &&
+              ruta.estado == EstadoRutaConductor.pendiente,
+        )
         .map((ruta) => ruta.id)
         .toSet();
     _rutas.removeWhere((ruta) => pendientes.contains(ruta.id));
@@ -168,17 +212,21 @@ class RepositorioConductorMock implements RepositorioConductor {
       0,
       _rutaEjemplo(
         id: id,
-        dia: DateTime(ahora.year, ahora.month, ahora.day),
+        dia: HoraLima.dia(ahora),
         camion: _camionEjemplo,
         estado: EstadoRutaConductor.pendiente,
-        codigos: llenos,
+        codigos: [
+          for (final parada in comparacion.rutaOptimizada.paradas)
+            parada.codigo,
+        ],
       ),
     );
     return ResultadoGenerarMiRuta(
-      nroPuntos: llenos.length,
-      metodoDistancia: 'ejemplo',
+      nroPuntos: comparacion.nroPuntos,
+      metodoDistancia: comparacion.metodoDistancia,
       rutasReemplazadas: pendientes.length,
       rutaId: id,
+      comparacion: comparacion,
     );
   }
 
@@ -202,6 +250,7 @@ const _camionEjemplo = CamionConductor(
   turno: 'manana',
 );
 
+/// [hoy] es una fecha de Lima (se usan su año, mes y día).
 List<RutaConductor> crearRutasEjemplo(DateTime hoy) {
   const camion = _camionEjemplo;
   final dia = DateTime(hoy.year, hoy.month, hoy.day);
@@ -241,8 +290,8 @@ RutaConductor _rutaEjemplo({
     id: id,
     fechaInicio: dia,
     fechaFin: dia,
-    horaInicio: dia.add(const Duration(hours: 5)),
-    horaFin: dia.add(const Duration(hours: 9)),
+    horaInicio: HoraLima.enDia(dia, 5),
+    horaFin: HoraLima.enDia(dia, 9),
     camionId: camion.id,
     conductorId: 1,
     estado: estado,
@@ -255,6 +304,9 @@ RutaConductor _rutaEjemplo({
           rutaId: id,
           orden: i + 1,
           recolectado: i < recolectadas,
+          recolectadoEn: i < recolectadas
+              ? HoraLima.enDia(dia, 6, 15 + 25 * i)
+              : null,
           puntoCriticoId: puntos[codigos[i]]!.id,
           puntoCritico: PuntoParada(
             id: puntos[codigos[i]]!.id ?? 0,

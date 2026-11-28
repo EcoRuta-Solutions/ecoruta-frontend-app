@@ -9,6 +9,7 @@ import 'accesibilidad_conductor.dart';
 import 'error_conductor.dart';
 import 'mis_rutas_controller.dart';
 import 'tarjeta_parada_conductor.dart';
+import '../../../core/tiempo/hora_lima.dart';
 
 const _maximoAnchoConductor = 920.0;
 
@@ -591,9 +592,7 @@ EstadoProcesoPanel _estadoProcesoConductor(EstadoRutaConductor estado) =>
       EstadoRutaConductor.cancelado => EstadoProcesoPanel.inactivo,
     };
 
-String _hora(DateTime fecha) =>
-    '${fecha.hour.toString().padLeft(2, '0')}:'
-    '${fecha.minute.toString().padLeft(2, '0')}';
+String _hora(DateTime fecha) => HoraLima.hora(fecha);
 
 const _meses = [
   'enero',
@@ -610,9 +609,12 @@ const _meses = [
   'diciembre',
 ];
 
-String _fechaLarga(DateTime fecha) =>
-    '${_diasSemana[fecha.weekday - 1]} ${fecha.day} de '
-    '${_meses[fecha.month - 1]}';
+/// `viernes 28 de noviembre`, con la fecha de Lima de [instante].
+String _fechaLarga(DateTime instante) {
+  final fecha = HoraLima.reloj(instante);
+  return '${_diasSemana[fecha.weekday - 1]} ${fecha.day} de '
+      '${_meses[fecha.month - 1]}';
+}
 
 const _diasSemana = [
   'lunes',
@@ -625,7 +627,7 @@ const _diasSemana = [
 ];
 
 String _saludoHora() {
-  final hora = DateTime.now().hour;
+  final hora = HoraLima.horaDelDia(DateTime.now());
   if (hora < 12) return 'Buenos días';
   if (hora < 19) return 'Buenas tardes';
   return 'Buenas noches';

@@ -6,6 +6,9 @@ enum OpcionMasMunicipalidad {
   contenedores,
   usuariosYFlota,
   informes,
+
+  /// Resultados del contenedor real (medido) y ahorro estimado de rutas.
+  resultados,
 }
 
 class NavegacionMunicipalidad {
