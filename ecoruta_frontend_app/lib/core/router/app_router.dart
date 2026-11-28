@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/pantalla_login.dart';
 import '../../features/conductor/pantalla_inicio_conductor.dart';
+import '../../features/conductor/presentation/pantalla_comparacion_ruta.dart';
 import '../../features/conductor/presentation/pantalla_detalle_ruta.dart';
 import '../../features/municipalidad/pantalla_inicio_municipalidad.dart';
 
@@ -65,6 +66,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/conductor',
         builder: (_, _) => const PantallaInicioConductor(),
         routes: [
+          GoRoute(
+            path: 'comparacion',
+            builder: (_, _) => const PantallaComparacionRuta(),
+          ),
           GoRoute(
             path: 'ruta/:id',
             builder: (_, state) => PantallaDetalleRuta(

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/modelos_panel.dart';
 import 'pantalla_detalle_contenedor.dart';
+import 'navegacion_controller.dart';
 import 'panel_controller.dart';
 import 'puntos_criticos_providers.dart';
 import 'reportes_campo_providers.dart';
@@ -54,6 +55,10 @@ class _PantallaPanelState extends ConsumerState<PantallaPanel> {
             SliverPadding(
               padding: const EdgeInsets.only(bottom: 24),
               sliver: SliverToBoxAdapter(child: _encabezado()),
+            ),
+            const SliverPadding(
+              padding: EdgeInsets.only(bottom: 24),
+              sliver: SliverToBoxAdapter(child: AccesoResultados()),
             ),
             const SliverPadding(
               padding: EdgeInsets.only(bottom: 24),
@@ -403,4 +408,24 @@ class _PantallaPanelState extends ConsumerState<PantallaPanel> {
       ),
     );
   }
+}
+
+/// Acceso desde el Panel a "Resultados del contenedor real".
+class AccesoResultados extends ConsumerWidget {
+  const AccesoResultados({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: ListTile(
+      minTileHeight: 72,
+      leading: const Icon(Icons.sensors_rounded, color: EcoColors.primario),
+      title: const Text('Resultados del contenedor real'),
+      subtitle: const Text('Espera evitada, medidas del sensor y ahorro estimado'),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: () => ref
+          .read(navegacionMunicipalidadProvider.notifier)
+          .abrirOpcion(OpcionMasMunicipalidad.resultados),
+    ),
+  );
 }

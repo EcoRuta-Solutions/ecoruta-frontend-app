@@ -1,11 +1,12 @@
+import 'package:ecoruta_frontend_app/core/tiempo/hora_lima.dart';
 import 'package:dio/dio.dart';
 import 'package:ecoruta_frontend_app/core/theme/app_theme.dart';
+import 'package:ecoruta_frontend_app/features/conductor/data/comparacion_ejemplo.dart';
 import 'package:ecoruta_frontend_app/features/conductor/data/generar_mi_ruta.dart';
+import 'package:ecoruta_frontend_app/features/conductor/data/modelos_comparacion.dart';
 import 'package:ecoruta_frontend_app/features/conductor/data/modelos_conductor.dart';
 import 'package:ecoruta_frontend_app/features/conductor/data/repositorio_conductor.dart';
 import 'package:ecoruta_frontend_app/features/conductor/presentation/banner_contenedor_lleno.dart';
-import 'package:ecoruta_frontend_app/features/conductor/presentation/mis_rutas_controller.dart';
-import 'package:ecoruta_frontend_app/features/conductor/presentation/navegacion_conductor_controller.dart';
 import 'package:ecoruta_frontend_app/features/municipalidad/data/modelos_alertas_activas.dart';
 import 'package:ecoruta_frontend_app/features/municipalidad/data/modelos_puntos_criticos.dart';
 import 'package:ecoruta_frontend_app/features/municipalidad/data/modelos_reportes_campo.dart';
@@ -18,8 +19,9 @@ import 'package:ecoruta_frontend_app/features/municipalidad/presentation/pantall
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
-final _creada = DateTime(2026, 11, 18, 14, 5);
+final _creada = HoraLima.instante(2026, 11, 18, 14, 5);
 
 AlertaActiva _alerta({
   int id = 1,
@@ -51,31 +53,18 @@ class _RepositorioAlertasFalso implements RepositorioAlertasActivas {
   }
 }
 
-/// Conductor cuyo POST /rutas/generar-mia responde lo que se configure.
+/// Conductor de prueba para el banner: solo responde la comparación.
 class _RepositorioConductorFalso implements RepositorioConductor {
-  _RepositorioConductorFalso({this.error});
-
-  final ErrorGenerarMiRuta? error;
-  int generadas = 0;
-  int consultasRutas = 0;
+  @override
+  Future<ResultadoGenerarMiRuta> generarMiRuta() =>
+      throw UnimplementedError();
 
   @override
-  Future<ResultadoGenerarMiRuta> generarMiRuta() async {
-    if (error != null) throw error!;
-    generadas++;
-    return const ResultadoGenerarMiRuta(
-      nroPuntos: 3,
-      metodoDistancia: 'osrm',
-      rutasReemplazadas: 1,
-      rutaId: 77,
-    );
-  }
+  Future<ComparacionRutas> comparacionMiRuta() async =>
+      comparacionEjemplo(EscenarioComparacionEjemplo.sinAhorro);
 
   @override
-  Future<List<RutaConductor>> misRutas() async {
-    consultasRutas++;
-    return const [];
-  }
+  Future<List<RutaConductor>> misRutas() async => const [];
 
   @override
   Future<RutaConductor> detalle(int id) => throw UnimplementedError();
@@ -127,7 +116,7 @@ void main() {
       expect(alerta.lat, -8.11);
       expect(alerta.lon, -79.03);
       expect(alerta.creadaEn?.toUtc(), DateTime.utc(2026, 11, 18, 19, 5));
-      expect(alerta.creadaEn?.isUtc, isFalse, reason: 'en hora local');
+      expect(alerta.horaTexto, '14:05', reason: 'en hora de Lima');
     });
 
     test('lo que falta queda "por confirmar", sin inventar valores', () {
@@ -305,12 +294,29 @@ void main() {
   });
 
   group('banner "Contenedor lleno" del conductor', () {
-    Future<(ProviderContainer, _RepositorioConductorFalso)> mostrar(
+    Future<void> mostrar(
       WidgetTester tester, {
       required List<AlertaActiva> alertas,
-      ErrorGenerarMiRuta? error,
     }) async {
-      final conductor = _RepositorioConductorFalso(error: error);
+      final router = GoRouter(
+        initialLocation: '/conductor',
+        routes: [
+          GoRoute(
+            path: '/conductor',
+            builder: (_, _) => const Scaffold(
+              body: Column(children: [BannerContenedorLleno()]),
+            ),
+            routes: [
+              GoRoute(
+                path: 'comparacion',
+                builder: (_, _) =>
+                    const Scaffold(body: Text('Pantalla de comparación')),
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -318,38 +324,23 @@ void main() {
               _RepositorioAlertasFalso(alertas),
             ),
             abrirCanalPanelProvider.overrideWithValue(() async => null),
-            repositorioConductorProvider.overrideWithValue(conductor),
-          ],
-          child: MaterialApp(
-            theme: AppTheme.light,
-            home: Scaffold(
-              body: Column(
-                children: [
-                  const BannerContenedorLleno(),
-                  Expanded(
-                    child: Consumer(
-                      builder: (context, ref, _) => Text(
-                        'Destino: ${ref.watch(navegacionConductorProvider).destino.name}',
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            repositorioConductorProvider.overrideWithValue(
+              _RepositorioConductorFalso(),
             ),
+          ],
+          child: MaterialApp.router(
+            theme: AppTheme.light,
+            routerConfig: router,
           ),
         ),
       );
       await tester.pumpAndSettle();
-      final contenedor = ProviderScope.containerOf(
-        tester.element(find.byType(BannerContenedorLleno)),
-      );
-      return (contenedor, conductor);
     }
 
     testWidgets('sin alertas no se muestra', (tester) async {
       await mostrar(tester, alertas: const []);
       expect(find.textContaining('Contenedor lleno'), findsNothing);
-      expect(find.text('Generar mi ruta'), findsNothing);
+      expect(find.text('Ver ruta optimizada'), findsNothing);
     });
 
     testWidgets('con alertas muestra el % y la dirección de la más llena', (
@@ -365,62 +356,19 @@ void main() {
       expect(find.text('Contenedor lleno · 95%'), findsOneWidget);
       expect(find.text('Calle Dos'), findsOneWidget);
       expect(find.text('y 1 contenedor lleno más'), findsOneWidget);
-      expect(find.text('Generar mi ruta'), findsOneWidget);
+      expect(find.text('Ver ruta optimizada'), findsOneWidget);
+      expect(find.text('Generar mi ruta'), findsNothing);
     });
 
-    testWidgets('genera la ruta, recarga "Mi ruta" sin caché y la abre', (
+    testWidgets('"Ver ruta optimizada" abre la comparación sin generar nada', (
       tester,
     ) async {
-      final (contenedor, conductor) = await mostrar(
-        tester,
-        alertas: [_alerta()],
-      );
-      contenedor
-          .read(navegacionConductorProvider.notifier)
-          .seleccionar(DestinoConductor.mapa);
-      contenedor.listen(misRutasControllerProvider, (_, _) {});
-      await contenedor.read(misRutasControllerProvider.future);
-      final consultasAntes = conductor.consultasRutas;
-      await tester.pump();
+      await mostrar(tester, alertas: [_alerta()]);
 
-      await tester.tap(find.text('Generar mi ruta'));
+      await tester.tap(find.text('Ver ruta optimizada'));
       await tester.pumpAndSettle();
 
-      expect(conductor.generadas, 1);
-      expect(find.text('Destino: miRuta'), findsOneWidget);
-      expect(find.text('Ruta generada con 3 puntos.'), findsOneWidget);
-      await contenedor.read(misRutasControllerProvider.future);
-      expect(conductor.consultasRutas, greaterThan(consultasAntes));
-    });
-
-    testWidgets('muestra el mensaje del 409', (tester) async {
-      await mostrar(
-        tester,
-        alertas: [_alerta()],
-        error: const ErrorGenerarMiRuta(mensajeYaTieneRuta, codigo: 409),
-      );
-      await tester.tap(find.text('Generar mi ruta'));
-      await tester.pumpAndSettle();
-
-      expect(find.text(mensajeYaTieneRuta), findsOneWidget);
-      expect(
-        find.text('Destino: miRuta'),
-        findsOneWidget,
-        reason: 'no cambia de pantalla (ya estaba en Mi ruta)',
-      );
-      expect(find.text('Generar mi ruta'), findsOneWidget);
-    });
-
-    testWidgets('muestra el mensaje del 422', (tester) async {
-      await mostrar(
-        tester,
-        alertas: [_alerta()],
-        error: const ErrorGenerarMiRuta(mensajeSinPuntosLlenos, codigo: 422),
-      );
-      await tester.tap(find.text('Generar mi ruta'));
-      await tester.pumpAndSettle();
-
-      expect(find.text(mensajeSinPuntosLlenos), findsOneWidget);
+      expect(find.text('Pantalla de comparación'), findsOneWidget);
     });
   });
 

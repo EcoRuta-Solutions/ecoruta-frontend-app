@@ -10,6 +10,7 @@ import 'modelos_reportes_campo.dart';
 import 'modelos_zonas_ruta.dart';
 import 'repositorio_puntos_criticos.dart';
 import 'repositorio_reportes_campo.dart';
+import '../../../core/tiempo/hora_lima.dart';
 
 /// Rutas de recolección de la municipalidad: generar las de un turno y ver
 /// las del día.
@@ -106,8 +107,7 @@ class RepositorioRutasTurnoMock implements RepositorioRutasTurno {
     SolicitudGenerarRutas solicitud,
   ) async {
     await Future<void>.delayed(_latencia);
-    final hoy = DateTime.now();
-    final fecha = solicitud.fecha ?? DateTime(hoy.year, hoy.month, hoy.day);
+    final fecha = solicitud.fecha ?? HoraLima.hoy();
 
     final puntos = [
       for (final punto in RepositorioPuntosCriticosMock.puntos)
@@ -141,7 +141,7 @@ class RepositorioRutasTurnoMock implements RepositorioRutasTurno {
       );
     }
 
-    final inicio = fecha.add(Duration(hours: _horaTurno[solicitud.turno]!));
+    final inicio = HoraLima.enDia(fecha, _horaTurno[solicitud.turno]!);
     final rutas = <RutaGenerada>[];
     for (var c = 0; c < camiones; c++) {
       final asignados = puntos.skip(c * maximo).take(maximo).toList();

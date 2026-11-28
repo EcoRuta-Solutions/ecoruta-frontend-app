@@ -13,6 +13,7 @@ import 'panel_utils.dart';
 import 'widgets/barra_llenado.dart';
 import 'widgets/chip_estado.dart';
 import 'widgets/estados_panel.dart';
+import '../../../core/tiempo/hora_lima.dart';
 
 class PantallaDetalleContenedor extends ConsumerStatefulWidget {
   const PantallaDetalleContenedor({required this.nodoId, super.key});
@@ -373,9 +374,13 @@ class _GraficoLlenado extends StatelessWidget {
     );
   }
 
-  String diasLabel(DateTime fecha, int total) => total <= 9
-      ? '${fecha.hour.toString().padLeft(2, '0')}:00'
-      : '${fecha.day}/${fecha.month}';
+  /// Etiqueta del eje en hora de Lima.
+  String diasLabel(DateTime instante, int total) {
+    final fecha = HoraLima.reloj(instante);
+    return total <= 9
+        ? '${fecha.hour.toString().padLeft(2, '0')}:00'
+        : '${fecha.day}/${fecha.month}';
+  }
 }
 
 class _TarjetaPrediccion extends StatelessWidget {

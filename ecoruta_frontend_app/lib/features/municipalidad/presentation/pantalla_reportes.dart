@@ -17,6 +17,7 @@ import 'panel_controller.dart';
 import 'widgets/barra_llenado.dart';
 import 'widgets/chip_estado.dart';
 import 'widgets/estados_panel.dart';
+import '../../../core/tiempo/hora_lima.dart';
 
 const _anchoMaximoInformes = 920.0;
 const _zonasInforme = ['Centro', 'Víctor Larco', 'La Esperanza', 'El Porvenir'];
@@ -179,8 +180,8 @@ class _PantallaReportesState extends ConsumerState<PantallaReportes> {
   );
 
   Future<void> _seleccionarRango(RangoInforme rango) async {
-    final ahora = DateTime.now();
-    final hoy = DateTime(ahora.year, ahora.month, ahora.day);
+    // Días de Lima, sin depender de la zona del dispositivo.
+    final hoy = HoraLima.hoy();
     final inicio = switch (rango) {
       RangoInforme.hoy => hoy,
       RangoInforme.sieteDias => hoy.subtract(const Duration(days: 6)),
@@ -188,8 +189,8 @@ class _PantallaReportesState extends ConsumerState<PantallaReportes> {
       RangoInforme.personalizado => _personalizado?.start ?? hoy,
     };
     final fin = rango == RangoInforme.personalizado
-        ? _personalizado?.end ?? ahora
-        : ahora;
+        ? _personalizado?.end ?? hoy
+        : hoy;
     setState(() => _rango = rango);
     await ref
         .read(informesControllerProvider.notifier)
@@ -197,7 +198,7 @@ class _PantallaReportesState extends ConsumerState<PantallaReportes> {
   }
 
   Future<void> _seleccionarPersonalizado() async {
-    final hoy = DateTime.now();
+    final hoy = HoraLima.hoy();
     final rango = await showDateRangePicker(
       context: context,
       locale: const Locale('es'),

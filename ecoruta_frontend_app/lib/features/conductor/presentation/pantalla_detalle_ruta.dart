@@ -8,6 +8,7 @@ import '../data/modelos_conductor.dart';
 import 'accesibilidad_conductor.dart';
 import 'mis_rutas_controller.dart';
 import 'tarjeta_parada_conductor.dart';
+import '../../../core/tiempo/hora_lima.dart';
 
 const _centroTrujillo = LatLng(-8.1116, -79.0288);
 
@@ -394,9 +395,7 @@ EstadoProcesoPanel _estadoProcesoConductor(EstadoRutaConductor estado) =>
       EstadoRutaConductor.cancelado => EstadoProcesoPanel.inactivo,
     };
 
-String _hora(DateTime fecha) =>
-    '${fecha.hour.toString().padLeft(2, '0')}:'
-    '${fecha.minute.toString().padLeft(2, '0')}';
+String _hora(DateTime fecha) => HoraLima.hora(fecha);
 
 String _fecha(DateTime fecha) =>
     '${fecha.day.toString().padLeft(2, '0')}/'

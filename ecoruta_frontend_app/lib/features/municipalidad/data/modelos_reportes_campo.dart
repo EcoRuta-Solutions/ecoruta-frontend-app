@@ -5,6 +5,8 @@
 /// `UltimoReportePuntoOut` y `UltimoReporteBreve` del OpenAPI del backend.
 library;
 
+import '../../../core/tiempo/hora_lima.dart';
+
 /// Nivel de llenado. [sinDatos] solo lo calcula el backend (no hay reporte
 /// vigente); nunca se envía en un reporte.
 enum NivelLlenado {
@@ -28,8 +30,8 @@ enum NivelLlenado {
       .firstWhere((nivel) => nivel.valorApi == valor, orElse: () => sinDatos);
 }
 
-/// Fechas del backend (ISO 8601 con zona horaria), en hora local.
-DateTime _fecha(Object? valor) => DateTime.parse(valor as String).toLocal();
+/// Fechas del backend (ISO 8601); sin zona se toman como hora de Lima.
+DateTime _fecha(Object? valor) => HoraLima.parseRequerido(valor);
 
 double? _decimal(Object? valor) => (valor as num?)?.toDouble();
 
@@ -246,13 +248,8 @@ class ResumenReportes {
   }
 }
 
-/// `17/11/2026 14:05` en hora local.
-String fechaHoraReporte(DateTime fecha) {
-  final local = fecha.toLocal();
-  String dos(int n) => n.toString().padLeft(2, '0');
-  return '${dos(local.day)}/${dos(local.month)}/${local.year} '
-      '${dos(local.hour)}:${dos(local.minute)}';
-}
+/// `17/11/2026 14:05` en hora de Lima.
+String fechaHoraReporte(DateTime fecha) => HoraLima.fechaHoraCompleta(fecha);
 
 /// "hace 3 horas", "hace 1 hora", "hace 25 minutos", "hace 2 días".
 String haceCuanto(DateTime fecha, DateTime ahora) {

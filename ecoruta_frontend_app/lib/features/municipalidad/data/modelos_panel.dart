@@ -1,3 +1,5 @@
+import '../../../core/tiempo/hora_lima.dart';
+
 /// Estado de un contenedor, tal como lo calcula el backend.
 enum EstadoNodo { critico, alerta, normal, sinDatos }
 
@@ -72,7 +74,7 @@ class NodoEstado {
     volteado: j['tilt_alert'] as bool?,
     ultimaLectura: j['ultima_lectura'] == null
         ? null
-        : DateTime.parse(j['ultima_lectura'] as String).toLocal(),
+        : HoraLima.parseRequerido(j['ultima_lectura']),
     estado: estadoDesdeTexto(j['estado'] as String?),
     zona: j['zona'] as String? ?? 'Centro',
     capacidadLitros: (j['capacidad_litros'] as num?)?.toInt() ?? 1200,

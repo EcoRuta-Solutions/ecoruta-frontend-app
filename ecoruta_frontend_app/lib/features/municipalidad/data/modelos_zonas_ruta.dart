@@ -1,3 +1,5 @@
+import '../../../core/tiempo/hora_lima.dart';
+
 /// Turno de recolección tal como lo envía el backend (`manana`, `tarde`,
 /// `noche`).
 enum TurnoZona {
@@ -21,8 +23,9 @@ enum TurnoZona {
   /// Turno al que pertenece una hora, con los horarios de SEGAT del backend
   /// (`app/core/turnos.py`): mañana 05–13, tarde 13–21, noche 21–05.
   /// Inicio inclusivo y fin exclusivo.
+  /// [ahora] es un instante; se usa la hora de Lima.
   static TurnoZona deHora(DateTime ahora) {
-    final hora = ahora.hour;
+    final hora = HoraLima.horaDelDia(ahora);
     if (hora >= 5 && hora < 13) return TurnoZona.manana;
     if (hora >= 13 && hora < 21) return TurnoZona.tarde;
     return TurnoZona.noche;
@@ -135,7 +138,7 @@ class ZonaRuta {
   /// exclusivo). Si la ventana cruza la medianoche (p. ej. 21:00 – 05:00)
   /// vale tanto a las 23:00 como a las 03:00.
   bool recogiendoA(DateTime ahora) {
-    final minuto = ahora.hour * 60 + ahora.minute;
+    final minuto = HoraLima.minutosDelDia(ahora);
     final inicio = recojoInicio.minutosDelDia;
     final fin = recojoFin.minutosDelDia;
     if (ventanaCruzaMedianoche) return minuto >= inicio || minuto < fin;

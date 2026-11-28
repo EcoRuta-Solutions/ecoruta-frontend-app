@@ -49,5 +49,6 @@ void main() {
     expect(find.text('Contenedores'), findsOneWidget);
     expect(find.text('Usuarios y flota'), findsOneWidget);
     expect(find.text('Informes'), findsOneWidget);
+    expect(find.text('Resultados del contenedor real'), findsOneWidget);
   });
 }

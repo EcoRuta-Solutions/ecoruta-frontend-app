@@ -30,8 +30,13 @@ class PantallaInicioMunicipalidad extends ConsumerWidget {
         informesSeleccionados ? const PantallaReportes() : const PantallaMas(),
     };
     final indice = destino.index;
+    final resultadosSeleccionados =
+        destino == DestinoMunicipalidad.mas &&
+        navegacion.opcionMas == OpcionMasMunicipalidad.resultados;
     final titulo = informesSeleccionados
         ? 'Informes'
+        : resultadosSeleccionados
+        ? 'Resultados'
         : destino == DestinoMunicipalidad.rutas
         ? 'Rutas'
         : 'Centro de control';

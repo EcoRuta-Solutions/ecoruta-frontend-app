@@ -1,3 +1,4 @@
+import 'package:ecoruta_frontend_app/core/tiempo/hora_lima.dart';
 import 'package:dio/dio.dart';
 import 'package:ecoruta_frontend_app/core/theme/app_theme.dart';
 import 'package:ecoruta_frontend_app/core/ubicacion/servicio_ubicacion.dart';
@@ -100,7 +101,7 @@ class _RepositorioReportesFalso implements RepositorioReportesCampo {
       lon: reporte.lon,
       distanciaM: reporte.lat == null ? null : (lejos ? 320 : 40),
       lejosDelPunto: lejos,
-      creadoEn: DateTime(2026, 11, 17, 10, 30),
+      creadoEn: HoraLima.instante(2026, 11, 17, 10, 30),
     );
   }
 
@@ -350,7 +351,7 @@ void main() {
     });
 
     test('"hace X" y fecha/hora', () {
-      final ahora = DateTime(2026, 11, 17, 12);
+      final ahora = HoraLima.instante(2026, 11, 17, 12);
       expect(haceCuanto(ahora.subtract(const Duration(seconds: 20)), ahora),
           'hace menos de un minuto');
       expect(haceCuanto(ahora.subtract(const Duration(minutes: 1)), ahora),
@@ -363,7 +364,7 @@ void main() {
           'hace 3 horas');
       expect(haceCuanto(ahora.subtract(const Duration(days: 3)), ahora),
           'hace 3 días');
-      expect(fechaHoraReporte(DateTime(2026, 11, 7, 9, 5)), '07/11/2026 09:05');
+      expect(fechaHoraReporte(HoraLima.instante(2026, 11, 7, 9, 5)), '07/11/2026 09:05');
     });
 
     test('mock: marca lejos_del_punto a más de 150 m y lo guarda igual', () {
@@ -541,7 +542,7 @@ void main() {
   });
 
   group('mapa y detalle del punto', () {
-    final ahora = DateTime(2026, 11, 17, 12);
+    final ahora = HoraLima.instante(2026, 11, 17, 12);
 
     Future<void> mostrarMapa(
       WidgetTester tester, {

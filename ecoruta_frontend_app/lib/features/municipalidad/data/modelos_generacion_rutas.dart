@@ -6,6 +6,7 @@ library;
 
 import '../../conductor/data/modelos_conductor.dart';
 import 'modelos_zonas_ruta.dart';
+import '../../../core/tiempo/hora_lima.dart';
 
 double _decimal(Object? valor) => (valor as num?)?.toDouble() ?? 0;
 
@@ -142,8 +143,8 @@ class RutaGenerada {
       camionId: (camion['id'] as num).toInt(),
       placa: camion['placa'] as String,
       conductorId: (j['conductor_id'] as num?)?.toInt(),
-      horaInicio: DateTime.parse(j['hora_inicio'] as String).toLocal(),
-      horaFin: DateTime.parse(j['hora_fin'] as String).toLocal(),
+      horaInicio: HoraLima.parseRequerido(j['hora_inicio']),
+      horaFin: HoraLima.parseRequerido(j['hora_fin']),
       excedeTurno: (j['excede_turno'] as bool?) ?? false,
       distanciaKm: _decimal(j['distancia_km']),
       tiempoEstimadoMin: _decimal(j['tiempo_estimado_min']),
@@ -196,7 +197,7 @@ class ResultadoGeneracionRutas {
   factory ResultadoGeneracionRutas.fromJson(Map<String, dynamic> j) =>
       ResultadoGeneracionRutas(
         turno: TurnoZona.desdeApi(j['turno'] as String),
-        fecha: DateTime.parse(j['fecha'] as String),
+        fecha: HoraLima.parseFecha(j['fecha'])!,
         nroCamiones: (j['nro_camiones'] as num).toInt(),
         nroPuntos: (j['nro_puntos'] as num).toInt(),
         maxParadasPorRuta: (j['max_paradas_por_ruta'] as num).toInt(),
@@ -241,7 +242,5 @@ String duracionTexto(double minutos) {
   return resto == 0 ? '$horas h' : '$horas h $resto min';
 }
 
-/// `05:30` en hora local.
-String horaTexto(DateTime fecha) =>
-    '${fecha.hour.toString().padLeft(2, '0')}:'
-    '${fecha.minute.toString().padLeft(2, '0')}';
+/// `05:30` en hora de Lima.
+String horaTexto(DateTime fecha) => HoraLima.hora(fecha);
